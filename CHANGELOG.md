@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not released
+- **Behavior change:** a `has_many` with an explicit `relationship_name` ending in `__r` uses that name exactly as given in `includes` subqueries, instead of pluralizing it. `relationship_name: 'Account__r'` now queries `FROM Account__r` rather than `FROM Accounts__r`. Names that are already plural produce the same SOQL as before. Explicit names ending in `__c` and names inferred from the table name are still pluralized. (https://github.com/Beyond-Finance/active_force/pull/131)
 
 ## 0.28.1
 - `modified_attributes` computes the changed attribute names once instead of once per attribute, making it linear in the number of fields. The result is unchanged. (https://github.com/Beyond-Finance/active_force/pull/126)
