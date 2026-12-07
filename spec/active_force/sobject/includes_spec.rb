@@ -231,6 +231,44 @@ module ActiveForce
           end
         end
 
+        context 'with an explicit relationship name ending in __r' do
+          it 'uses the relationship name as given' do
+            soql = Blog.includes(:featured_posts).where(id: '123').to_s
+            expect(soql).to eq "SELECT Id, Name, Link__c, (SELECT Id, Title__c, BlogId, IsActive FROM Featured_Post__r) FROM Blog__c WHERE (Id = '123')"
+          end
+
+          it 'uses the relationship name as given with a nested select' do
+            soql = Blog.select(:id, featured_posts: :title).includes(:featured_posts).where(id: '123').to_s
+            expect(soql).to eq "SELECT Id, (SELECT Title__c FROM Featured_Post__r) FROM Blog__c WHERE (Id = '123')"
+          end
+
+          it 'uses the relationship name as given with nested includes' do
+            soql = Blog.includes(featured_posts: :comments).where(id: '123').to_s
+            expect(soql).to eq "SELECT Id, Name, Link__c, (SELECT Id, Title__c, BlogId, IsActive, (SELECT Id, PostId, PosterId__c, FancyPostId, Body__c FROM Comments__r) FROM Featured_Post__r) FROM Blog__c WHERE (Id = '123')"
+          end
+
+          it 'builds the associated objects and caches them' do
+            response = [build_restforce_sobject({
+              'Id' => '123',
+              'Featured_Post__r' => build_restforce_collection([
+                {'Id' => '213', 'BlogId' => '123'},
+                {'Id' => '214', 'BlogId' => '123'}
+              ])
+            })]
+            expect(client).to receive(:query).once.and_return response
+            blog = Blog.includes(:featured_posts).find '123'
+            expect(blog.featured_posts.map(&:id)).to eq %w[213 214]
+            expect(blog.featured_posts.all? { |o| o.is_a? Post }).to eq true
+          end
+        end
+
+        context 'with an explicit relationship name ending in __c' do
+          it 'converts it to a pluralized __r name' do
+            soql = Blog.includes(:pinned_posts).where(id: '123').to_s
+            expect(soql).to eq "SELECT Id, Name, Link__c, (SELECT Id, Title__c, BlogId, IsActive FROM Pinned_Posts__r) FROM Blog__c WHERE (Id = '123')"
+          end
+        end
+
         context 'mixing standard and custom objects' do
           it 'formulates the correct SOQL query' do
             soql = Quota.includes(:territories, :prez_clubs).where(id: '123').to_s
