@@ -2,6 +2,8 @@ module ActiveForce
   module Association
     class HasManyAssociation < Association
       def sfdc_association_field
+        return options[:relationship_name] if options[:relationship_name].to_s.end_with?('__r')
+
         name = relationship_name.gsub(/__c\z/, '__r')
         match = name.match(/__r\z/)
         # pluralize the table name, and append '__r' if it was there to begin with

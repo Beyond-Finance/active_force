@@ -27,6 +27,8 @@ class Blog < ActiveForce::SObject
   field :link, from: 'Link__c'
   has_many :posts
   has_many :active_posts, model: 'Post', scoped_as: -> { where(is_active: true) }
+  has_many :featured_posts, model: 'Post', relationship_name: 'Featured_Post__r'
+  has_many :pinned_posts, model: 'Post', relationship_name: 'Pinned_Post__c'
 end
 class Territory < ActiveForce::SObject
   field :quota_id, from: "Quota__c"
